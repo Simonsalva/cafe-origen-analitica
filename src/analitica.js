@@ -53,6 +53,63 @@ function ventasPorCiudad(ventas, ciudad) {
   return total;
 }
 
+// Versiones con métodos de arreglo
+
+function totalVendidoM(ventas) {
+  return ventas.reduce((total, venta) => total + valorVenta(venta), 0);
+}
+
+function unidadesVendidasM(ventas) {
+  return ventas.reduce((unidades, venta) => unidades + venta.cantidad, 0);
+}
+
+function ventasPorCiudadM(ventas, ciudad) {
+  const buscada = ciudad.trim().toLowerCase();
+  return ventas
+    .filter((venta) => venta.ciudad.trim().toLowerCase() === buscada)
+    .map(valorVenta)
+    .reduce((total, valor) => total + valor, 0);
+}
+
+// Agrupaciones y ranking
+
+function nombreCiudad(ciudad) {
+  const limpia = ciudad.trim().toLowerCase();
+  return limpia.charAt(0).toUpperCase() + limpia.slice(1);
+}
+
+function totalPorCiudad(ventas) {
+  return ventas.reduce((grupos, venta) => {
+    const ciudad = nombreCiudad(venta.ciudad);
+    grupos[ciudad] = (grupos[ciudad] || 0) + valorVenta(venta);
+    return grupos;
+  }, {});
+}
+
+function unidadesPorProducto(ventas) {
+  return ventas.reduce((grupos, venta) => {
+    grupos[venta.producto] = (grupos[venta.producto] || 0) + venta.cantidad;
+    return grupos;
+  }, {});
+}
+
+function valorPorProducto(ventas) {
+  return ventas.reduce((grupos, venta) => {
+    grupos[venta.producto] = (grupos[venta.producto] || 0) + valorVenta(venta);
+    return grupos;
+  }, {});
+}
+
+function rankingPorUnidades(ventas) {
+  const lista = Object.entries(unidadesPorProducto(ventas)).map(([producto, unidades]) => ({ producto, unidades }));
+  return [...lista].sort((a, b) => b.unidades - a.unidades);
+}
+
+function topProductosPorValor(ventas, k) {
+  const lista = Object.entries(valorPorProducto(ventas)).map(([producto, valor]) => ({ producto, valor }));
+  return [...lista].sort((a, b) => b.valor - a.valor).slice(0, k);
+}
+
 module.exports = {
   valorVenta,
   totalVendido,
@@ -60,4 +117,11 @@ module.exports = {
   ventaMayor,
   ticketPromedio,
   ventasPorCiudad,
+  totalVendidoM,
+  unidadesVendidasM,
+  ventasPorCiudadM,
+  totalPorCiudad,
+  unidadesPorProducto,
+  rankingPorUnidades,
+  topProductosPorValor,
 };

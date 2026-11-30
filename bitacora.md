@@ -166,3 +166,68 @@ La ciudad buscada queda como "medellín" después de trim() y toLowerCase().
 - id 12: Bogotá, no coincide
 
 Resultado a mano: 356000. El programa da 356000. Coinciden, y confirma que la venta escrita como "medellín " sí entra.
+
+## MiniReto 3 · Del ciclo al método
+
+### Versiones con métodos y verificación
+
+Reescribí tres indicadores con métodos de arreglo: totalVendidoM, unidadesVendidasM y ventasPorCiudadM. Para demostrar que dan lo mismo que los ciclos, `src/verificar.js` corre las dos versiones con los mismos datos y escribe OK o DIFERENTE.
+
+Las probé con el arreglo completo, con un solo elemento y con el arreglo vacío. Las 12 comparaciones salieron OK. En el vacío, reduce no falla porque le di valor inicial 0; sin ese 0, reduce con un arreglo vacío lanza un error.
+
+### Las cinco preguntas en cada función
+
+**totalVendidoM**
+- Qué recorro: todas las ventas.
+- Qué filtro: nada; la venta con cantidad 0 suma 0.
+- Qué transformo: cada venta en su valor (cantidad × precio).
+- Qué acumulo: la suma de los valores, con reduce empezando en 0.
+- Cómo agrupo: no agrupo, sale un solo número.
+
+**unidadesVendidasM**
+- Qué recorro: todas las ventas.
+- Qué filtro: nada.
+- Qué transformo: cada venta en su cantidad.
+- Qué acumulo: la suma de las cantidades, empezando en 0.
+- Cómo agrupo: no agrupo.
+
+**ventasPorCiudadM**
+- Qué recorro: todas las ventas.
+- Qué filtro: solo las de la ciudad pedida, con filter y comparando las dos ciudades ya normalizadas con trim() y toLowerCase().
+- Qué transformo: cada venta filtrada en su valor, con map.
+- Qué acumulo: la suma de esos valores, con reduce.
+- Cómo agrupo: no agrupo, es una sola ciudad.
+
+**totalPorCiudad**
+- Qué recorro: todas las ventas.
+- Qué filtro: nada.
+- Qué transformo: el nombre de la ciudad, para que "medellín " y "Medellín" queden iguales (sin espacios y con la primera letra en mayúscula).
+- Qué acumulo: el valor de cada venta en el grupo de su ciudad.
+- Cómo agrupo: con un objeto como diccionario, donde la llave es la ciudad y el valor es el total. Salen exactamente cuatro ciudades: Medellín, Bogotá, Cali y Pereira.
+
+**unidadesPorProducto**
+- Qué recorro: todas las ventas.
+- Qué filtro: nada.
+- Qué transformo: nada, uso la cantidad tal cual.
+- Qué acumulo: las unidades de cada producto.
+- Cómo agrupo: diccionario con el producto como llave.
+
+**rankingPorUnidades**
+- Qué recorro: los grupos de unidadesPorProducto, convertidos en lista con Object.entries.
+- Qué filtro: nada.
+- Qué transformo: cada par [producto, unidades] en un objeto { producto, unidades }.
+- Qué acumulo: nada, ordeno de mayor a menor con sort.
+- Cómo agrupo: ya viene agrupado por producto.
+
+**topProductosPorValor(ventas, k)**
+- Qué recorro: los grupos de valor por producto, con Object.entries.
+- Qué filtro: me quedo solo con los primeros k, con slice.
+- Qué transformo: cada par en { producto, valor }.
+- Qué acumulo: el valor total de cada producto, antes de ordenar.
+- Cómo agrupo: diccionario con el producto como llave.
+
+Con k = 3 da: Origen Huila 500 g (294000), Origen Sierra 500 g (225000) y Prensa francesa (190000).
+
+### No modificar el arreglo original
+
+sort cambia el arreglo sobre el que se llama. Por eso nunca lo uso sobre `ventas`: ordeno una copia hecha con el operador de propagación (`[...lista]`). verificar.js guarda el orden de los ids antes y después de llamar a todas las funciones, y confirma que `ventas` sigue en el orden original (1, 2, 3… 12).
