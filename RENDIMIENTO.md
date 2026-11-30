@@ -1,10 +1,10 @@
-# Informe de rendimiento · Motor de analítica Café Origen v0.2
+# Informe de rendimiento · Motor de analítica Café Origen v1.0
 
-Este documento describe cómo se comporta el motor de analítica cuando crecen los datos. Las complejidades están justificadas con el código y los tiempos son mediciones reales con 10.000 ventas generadas al azar (`node src/rendimiento.js`). Las funciones rápidas se midieron como el promedio de 200 ejecuciones; clientesRecurrentes, con una sola.
+Este documento describe cómo se comporta el motor de analítica cuando crecen los datos. La versión 1.0 agrega las optimizaciones y los análisis nuevos del Día 3 (secciones al final); las secciones de clasificación, proyección y riesgos de la v0.2 se conservan como línea base. Las complejidades están justificadas con el código y los tiempos son mediciones reales con 10.000 ventas generadas al azar (`node src/rendimiento.js`). Las funciones rápidas se midieron como el promedio de 200 ejecuciones; clientesRecurrentes, con una sola.
 
 Notación: n es el número de ventas, c el número de ciudades distintas, p el número de productos distintos y r el número de clientes recurrentes.
 
-## Clasificación de las funciones
+## Clasificación de las funciones (v0.2)
 
 | Función | Qué hace | Tiempo | Espacio | Justificación | Medido con 10.000 |
 |---|---|---|---|---|---|
@@ -74,3 +74,48 @@ No la implemento todavía; esta es la idea.
 2. Recorrer el diccionario y quedarse con los clientes que tienen más de una compra.
 
 Con eso, la función pasa de O(n²) a O(n) en tiempo, con memoria O(k), donde k es el número de clientes distintos. Si con 10.000 ventas tarda lo mismo que las demás funciones lineales (menos de 1 ms), con un millón tardaría alrededor de una décima de segundo en vez de casi dos horas. Ese es el trabajo del MiniReto 9.
+
+---
+
+# Versión 1.0
+
+## Funciones nuevas del Día 3
+
+| Función | Qué hace | Tiempo | Espacio | Justificación | Medición |
+|---|---|---|---|---|---|
+| clientesRecurrentesSet | Clientes con más de una compra usando dos Set | O(n) | O(k) | Un recorrido; has y add son O(1) | 16,54 ms con 100.000 |
+| comprasPorCliente | Map con el número de compras de cada cliente | O(n) | O(k) | Un recorrido; get y set son O(1) | Base de las dos siguientes |
+| clientesRecurrentesMap | Recurrentes a partir del Map de compras | O(n) | O(k) | Un recorrido de las ventas y uno del Map (k ≤ n) | 13,85 ms con 100.000 |
+| comboRegaloBruta | Dos productos que suman el valor (todos los pares) | O(p²) | O(1) | Dos ciclos anidados sobre el catálogo | Solo como comparación |
+| comboRegalo | Dos productos que suman el valor (complementos) | O(p) | O(p) | Un recorrido del catálogo; el Map de precios responde en O(1) | 3 de 8 productos para 87.000 |
+| productoEstrellaPorCiudad | Producto más frecuente en cada ciudad | O(n) | O(c × p) | Un recorrido para contar y otro sobre los conteos, que son pocos | Incluido en el reporte |
+| primerClienteUnico | Primer cliente con una sola compra | O(n) | O(k) | Dos recorridos (2n) y un Map | Incluido en el reporte |
+| totalesPorDia | Total vendido por fecha, en orden | O(n + d log d) | O(d) | Un recorrido con Map y ordenar las d fechas (30 en un mes) | Incluido en el reporte |
+| mejorSemanaBruta | Mejor bloque de k días sumando cada bloque | O(n × k) | O(1) | Para cada inicio suma k días | 4,28 ms con 100.000 días y k = 30 |
+| mejorSemana | Mejor bloque de k días con ventana deslizante | O(n) | O(1) | Primera ventana de k sumas y luego 2 operaciones por día | 0,30 ms con 100.000 días y k = 30 |
+| parMasCercano | Dos productos con la mayor suma sin pasar el presupuesto | O(p log p) | O(p) | Ordenar es O(p log p); los dos punteros recorren una sola vez | 97.000 para 100.000 |
+
+k: clientes distintos · p: productos del catálogo · c: ciudades · d: días con ventas.
+
+clientesRecurrentes (la original O(n²)) ya no se usa en el reporte. Se conserva en el código solo para comparar.
+
+## Comparación v0.1 contra v1.0
+
+Medí el tiempo total de cada reporte ejecutándolo de principio a fin (`node src/comparar.js`), con datos generados. La v0.1 incluye el reporte de clientes recurrentes original, que es el que el marketplace rechazó. El tiempo incluye arrancar Node y generar los datos.
+
+- 10.000 ventas: v0.1 tardó 0,82 s y v1.0, 0,14 s. La v1.0 es 5,8 veces más rápida.
+- 100.000 ventas: v0.1 tardó 123,68 s (más de 2 minutos) y v1.0, 0,26 s. La v1.0 es 475 veces más rápida.
+
+Con `node src/reporte.js 100000`, el reporte v1.0 marcó 154,8 ms internamente, muy por debajo del límite de 5 segundos, mostrando las 9 secciones.
+
+La diferencia crece con los datos: con 10 veces más ventas, la v0.1 tardó unas 150 veces más (por su parte O(n²)), y la v1.0 menos de 2 veces más (porque es lineal y buena parte de su tiempo es arrancar Node).
+
+**Proyección para 1.000.000 de ventas:** la v1.0 es lineal, así que su trabajo crece unas 10 veces respecto a 100.000; estimo unos 1,5 segundos de cálculo (10 × 154,8 ms). La v0.1, por su parte cuadrática, tardaría unas 100 veces más que con 100.000: más de 3 horas.
+
+## Riesgos en la v1.0
+
+Ninguna función del reporte final es O(n²). Las que quedan con más riesgo:
+
+1. **parMasCercano y totalesPorDia**: O(n log n) por ordenar, pero ordenan cosas pequeñas (8 productos, 30 días), no las ventas.
+2. **Funciones que crean arreglos del tamaño de los datos** (ventasDelDia, ventasPorCiudadM, totalCiudadCadena): O(n) en memoria. No las usa el reporte final, salvo ventasDelDia en la v0.1.
+3. **Las estructuras de las optimizaciones** (Set, Map de clientes): usan memoria O(k). Es el precio de no repetir trabajo, y con 100.000 ventas son unos 30.000 códigos de cliente.

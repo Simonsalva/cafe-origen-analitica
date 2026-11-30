@@ -243,6 +243,17 @@ function primerClienteUnico(ventas) {
   return null;
 }
 
+// Totales por día (para la ventana deslizante)
+
+function totalesPorDia(ventas) {
+  const porDia = new Map();
+  for (const venta of ventas) {
+    porDia.set(venta.fecha, (porDia.get(venta.fecha) || 0) + valorVenta(venta));
+  }
+  const fechas = [...porDia.keys()].sort();
+  return { fechas, totales: fechas.map((fecha) => porDia.get(fecha)) };
+}
+
 // Ventana deslizante
 
 function mejorSemanaBruta(dias, k) {
@@ -318,6 +329,7 @@ module.exports = {
   comboRegalo,
   productoEstrellaPorCiudad,
   primerClienteUnico,
+  totalesPorDia,
   mejorSemanaBruta,
   mejorSemana,
   parMasCercano,

@@ -608,3 +608,59 @@ Nunca supera el presupuesto, porque solo guardo una suma cuando cabe.
 - **mejorSemanaBruta: O(n × k).** Para cada uno de los n − k + 1 inicios suma k días.
 - **mejorSemana: O(n).** La primera ventana cuesta k sumas y cada uno de los n − k movimientos cuesta 2 operaciones: k + 2(n − k), que es menor que 2n, o sea O(n). Memoria O(1).
 - **parMasCercano: O(n log n).** Ordenar cuesta O(n log n) y los dos punteros recorren el arreglo una sola vez, O(n), porque en cada paso uno de los dos avanza y nunca retroceden. El total lo manda el ordenamiento: O(n log n + n) = O(n log n). Memoria O(n) por la copia ordenada. Si los precios ya vinieran ordenados, sería O(n).
+
+## MiniReto 12 · Analítica v1.0: lanzamiento
+
+### Reporte final
+
+`src/reporte.js` ahora usa solo las versiones optimizadas y tiene 9 secciones: resumen general, ventas por ciudad, unidades por producto, top 3 por valor, clientes recurrentes, producto estrella por ciudad, combo para la tarjeta regalo, cliente para cupón y mejor semana. Lee un parámetro con process.argv: sin número usa el historial real del Día 1, y con un número genera esa cantidad de ventas (`node src/reporte.js 100000`).
+
+Para la mejor semana con datos generados agregué totalesPorDia, que agrupa las ventas por fecha con un Map y devuelve los totales en orden, listos para la ventana deslizante. Con los datos reales usa los totales de septiembre que nos pasó la gerente.
+
+Guardé el reporte anterior como `src/reporte-v01.js` para poder compararlos.
+
+### Mediciones
+
+- `node src/reporte.js` (12 ventas reales): todas las secciones, 32,6 ms.
+- `node src/reporte.js 100000`: todas las secciones, 154,8 ms. El límite era 5 segundos.
+- `node src/comparar.js`: con 10.000 ventas, v0.1 tardó 0,82 s y v1.0, 0,14 s. Con 100.000, v0.1 tardó 123,68 s y v1.0, 0,26 s: 475 veces más rápida.
+
+Actualicé RENDIMIENTO.md con las funciones nuevas y la comparación, y convertí el README en la documentación del producto.
+
+### Verificación con un clon limpio
+
+Para comprobar que el repositorio funciona desde cero, lo cloné en otra carpeta y corrí el reporte sin instalar nada:
+
+```
+git clone https://github.com/Simonsalva/cafe-origen-analitica.git prueba-clon
+cd prueba-clon
+node src/reporte.js 100000
+```
+
+# Cierre de la semana
+
+## Lo que construí en cada MiniReto
+
+1. **Primer tueste:** el repositorio, el historial de 12 ventas como arreglo de objetos, el script de exploración, el diccionario de datos y los casos borde (ciudad en minúscula y con espacio, cantidad 0, clientes que repiten, fecha como texto).
+2. **Los números del día:** los indicadores básicos con for...of (total, unidades, venta mayor, ticket promedio, ventas por ciudad) con los patrones acumulador, contador y máximo, probados con arreglo completo, de un elemento y vacío.
+3. **Del ciclo al método:** las versiones con map, filter y reduce, verificadas contra los ciclos; las agrupaciones por ciudad y producto con diccionarios, y el top 3 sin modificar el arreglo original.
+4. **Analítica v0.1:** el primer reporte por consola en pesos colombianos y la depuración de los dos errores de la gerente (Bogotá duplicada y ticket NaN).
+5. **¿Cuánto cuesta cada reporte?:** el generador de datos, el contador de operaciones y la primera clasificación Big O.
+6. **El reporte que se volvió lento:** el diagnóstico de clientes recurrentes como O(n²), con tiempos reales, estimaciones y el costo oculto de includes.
+7. **Tiempo, memoria y cadenas:** la comparación entre la cadena de métodos y una sola pasada, y la complejidad espacial de todo el motor.
+8. **Analítica v0.2:** RENDIMIENTO.md con complejidades, proyección, riesgos y el plan de optimización.
+9. **Clientes recurrentes en tiempo lineal:** las versiones con Set y Map, de casi dos horas proyectadas a milisegundos.
+10. **Combos y frecuencias:** el combo de regalo con complementos, el producto estrella por ciudad y el primer cliente único.
+11. **La mejor racha y el presupuesto:** la mejor semana con ventana deslizante y el par más cercano al presupuesto con dos punteros.
+12. **Analítica v1.0:** el reporte final con todas las optimizaciones, la comparación v0.1 contra v1.0 y la documentación del producto.
+
+## La estrategia de cada optimización
+
+- **Clientes recurrentes (MiniReto 9) · Set y Map de vistos.** Señal del problema: "¿ya apareció antes?". En vez de volver a buscar en la lista, recuerdo lo que ya vi en una estructura que responde en O(1). De O(n²) a O(n).
+- **Combo de regalo (MiniReto 10) · búsqueda del complemento.** Señal: "dos elementos que sumen un valor". Para cada producto pregunto si ya vi el precio que le falta. De O(p²) a O(p).
+- **Producto estrella y cliente único (MiniReto 10) · conteo de frecuencias.** Señal: "el que más se repite" o "el que aparece una sola vez". Cuento con un Map en un recorrido y después consulto los conteos.
+- **Mejor semana (MiniReto 11) · ventana deslizante.** Señal: "k elementos consecutivos". Reutilizo la suma anterior: sumo el que entra y resto el que sale. De O(n × k) a O(n).
+- **Par más cercano al presupuesto (MiniReto 11) · dos punteros.** Señal: "dos elementos en un arreglo ordenado con una condición de suma". Ordeno y acerco los punteros desde los extremos, descartando en cada paso un producto que ya no puede servir. O(n log n) por el ordenamiento.
+- **Total de una ciudad (MiniReto 7) · una sola pasada.** Señal: memoria limitada. Junto en un ciclo lo que hacía una cadena de cuatro métodos, sin arreglos intermedios.
+
+La idea que se repite en todas: optimizar no fue escribir código más difícil, fue dejar de hacer el trabajo que ya estaba hecho.
