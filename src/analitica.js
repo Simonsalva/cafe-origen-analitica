@@ -116,6 +116,28 @@ function ventasDelDia(ventas, fecha) {
   return ventas.filter((venta) => venta.fecha === fecha.trim());
 }
 
+// Total de una ciudad: cadena de métodos vs una sola pasada
+
+function totalCiudadCadena(ventas, ciudad) {
+  const buscada = ciudad.trim().toLowerCase();
+  return ventas
+    .map((venta) => ({ ...venta, ciudad: venta.ciudad.trim().toLowerCase() }))
+    .filter((venta) => venta.ciudad === buscada)
+    .map(valorVenta)
+    .reduce((total, valor) => total + valor, 0);
+}
+
+function totalCiudadUnaPasada(ventas, ciudad) {
+  const buscada = ciudad.trim().toLowerCase();
+  let total = 0;
+  for (const venta of ventas) {
+    if (venta.ciudad.trim().toLowerCase() === buscada) {
+      total += valorVenta(venta);
+    }
+  }
+  return total;
+}
+
 // Clientes recurrentes (versión del compañero)
 
 function clientesRecurrentes(ventas) {
@@ -146,4 +168,6 @@ module.exports = {
   topProductosPorValor,
   ventasDelDia,
   clientesRecurrentes,
+  totalCiudadCadena,
+  totalCiudadUnaPasada,
 };

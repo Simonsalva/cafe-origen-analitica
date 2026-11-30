@@ -360,3 +360,54 @@ La lección: un método como includes, indexOf o find dentro de un ciclo esconde
 ### Conclusión para la gerente
 
 El reporte de clientes recurrentes revisa las ventas comparando cada una contra todas las demás, una por una. Con pocas ventas no se nota, pero cada vez que el historial se duplica, el reporte tarda cuatro veces más. Con las ventas de un año en el marketplace (alrededor de un millón), tardaría más de hora y media, y por eso "se queda pensando". El reporte no está dañado: da el resultado correcto, pero está hecho de una forma que no aguanta el crecimiento. Se puede rehacer para que, en vez de comparar todo contra todo, lleve una lista de los clientes que ya vio. Así tardaría segundos incluso con un millón de ventas. Ese es el siguiente paso.
+
+## MiniReto 7 · Tiempo, memoria y cadenas de métodos
+
+### Las dos versiones
+
+- **totalCiudadCadena(ventas, ciudad):** normaliza las ciudades con map, filtra con filter, calcula el valor con otro map y suma con reduce.
+- **totalCiudadUnaPasada(ventas, ciudad):** hace lo mismo con un solo for...of, sin crear arreglos nuevos.
+
+Las comparé en `src/memoria.js` con 10.000 ventas del generador, para las cinco ciudades. Las cinco salieron OK: las dos versiones dan exactamente el mismo valor.
+
+### Recorridos y arreglos intermedios
+
+totalCiudadCadena:
+- map de normalización: recorre las n ventas y crea un arreglo nuevo de n elementos, cada uno una copia de la venta con la ciudad limpia.
+- filter: recorre esas n y crea otro arreglo con las ventas de la ciudad, que en el peor caso son todas.
+- map de valor: recorre las filtradas y crea un arreglo de números.
+- reduce: recorre ese último arreglo y devuelve un solo número, sin crear arreglo.
+- En total, hasta 4 recorridos y 3 arreglos intermedios.
+- Tiempo: O(4n), que se simplifica a O(n). Espacio: O(n).
+
+totalCiudadUnaPasada:
+- 1 recorrido y 0 arreglos intermedios. Solo guarda la variable total.
+- Tiempo: O(n). Espacio: O(1).
+
+### Por qué las dos son O(n) en tiempo
+
+La cadena recorre el arreglo hasta 4 veces, o sea unas 4n operaciones. Pero Big O mide cómo crece el trabajo, no cuánto vale exactamente. Si las ventas se multiplican por 10, 4n también se multiplica por 10, igual que n. La regla de simplificación dice que las constantes que multiplican se eliminan, así que O(4n) = O(n). Las dos versiones crecen en línea recta; la cadena simplemente es una línea más empinada.
+
+En memoria sí hay una diferencia de tipo: la cadena guarda arreglos que crecen con los datos (O(n)), y la de una pasada usa siempre lo mismo (O(1)).
+
+### Complejidad espacial de todo el motor
+
+Memoria adicional constante, O(1):
+- valorVenta, totalVendido, unidadesVendidas, ventaMayor, ticketPromedio, ventasPorCiudad: solo usan unas pocas variables (total, contador, mayor).
+- totalVendidoM y unidadesVendidasM: reduce no crea arreglos, solo lleva el acumulado.
+- totalCiudadUnaPasada y primeraVenta.
+- Las versiones instrumentadas de totalVendido y ventaMayor.
+
+Memoria proporcional a los datos, O(n):
+- ventasPorCiudadM y totalCiudadCadena: filter y map crean arreglos nuevos.
+- ventasDelDia: filter devuelve un arreglo nuevo con las ventas del día; si todas son del mismo día, tiene n elementos.
+- clientesRecurrentes: el arreglo recurrentes puede llegar a tener hasta n/2 clientes.
+- generarVentas: crea el arreglo de n ventas.
+
+Los dos casos a los que hay que prestar atención:
+- **totalPorCiudad** (y unidadesPorProducto): el diccionario tiene una llave por ciudad (o por producto), no por venta. Su tamaño depende de cuántas ciudades distintas haya (c), no de cuántas ventas: es O(c). Con nuestras 4 o 5 ciudades es prácticamente constante, aunque haya un millón de ventas. Pero si cada venta tuviera una ciudad distinta, el diccionario crecería hasta n, así que en el peor caso es O(n).
+- **topProductosPorValor** (y rankingPorUnidades): arma el diccionario de productos, lo convierte en lista con Object.entries, la copia con [...lista] para que sort no dañe nada, y al final slice crea otra lista de k. Todo eso depende del número de productos distintos (p), no de las ventas: O(p) en espacio. En tiempo es O(n) para agrupar más O(p log p) para ordenar.
+
+### Qué versión dejo en el motor
+
+Dejo **totalCiudadUnaPasada**. La cadena se lee muy bien, porque cada paso dice lo que hace. Pero el motor va a correr en el servidor del marketplace, que tiene memoria limitada, y con un millón de ventas la cadena crearía tres arreglos de hasta un millón de elementos solo para devolver un número. La versión de una pasada da el mismo resultado, en el mismo orden de tiempo, sin gastar memoria extra, y sigue siendo fácil de leer porque es el mismo patrón acumulador del Día 1. La cadena la dejo en el código solo como comparación.
