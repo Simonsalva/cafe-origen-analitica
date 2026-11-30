@@ -423,3 +423,59 @@ Lo que más me llamó la atención: con 10.000 ventas, clientesRecurrentes tard�
 ### Revisión de un compañero
 
 (Pendiente: aquí va la observación de un compañero del clan sobre RENDIMIENTO.md y mi respuesta.)
+
+# Día 3 · Estrategias de resolución
+
+## MiniReto 9 · Clientes recurrentes en tiempo lineal
+
+### 1. Entender
+
+- Entrada: el arreglo de ventas. De cada venta solo me importa el campo cliente.
+- Salida: la lista de clientes que aparecen en más de una venta, cada uno una sola vez.
+- Restricciones: el marketplace exige menos de un segundo con 100.000 ventas. El orden de la lista no importa.
+
+### 2. Ejemplos y casos borde
+
+- Datos del Día 1: C01 aparece 3 veces, C02 y C03 aparecen 2 veces cada uno, los demás 1 vez. Resultado esperado: C01, C02 y C03.
+- Arreglo vacío: no hay clientes, la lista sale vacía.
+- Todas las ventas de clientes distintos: la lista sale vacía.
+- Un cliente que compra 5 veces: debe salir una sola vez, no 4.
+
+### 3. Fuerza bruta y su complejidad
+
+Es la versión original del compañero: compara cada venta con todas las siguientes (n × (n − 1) / 2 comparaciones) y además busca con includes en la lista de recurrentes. Es O(n²). En el MiniReto 6 medí que con 100.000 ventas tardaría alrededor de un minuto, y con un millón, más de hora y media.
+
+### 4. Idea de optimización
+
+El trabajo que se repite es volver a buscar el mismo cliente una y otra vez. En vez de buscar, puedo recordar: si llevo un registro de los clientes que ya vi, cada venta solo tiene que preguntar "¿ya vi a este cliente?", y un Set o un Map responden eso al instante, en O(1), sin recorrer nada.
+
+### 5. Implementar
+
+- **clientesRecurrentesSet:** recorre las ventas una vez con dos Set. Si el cliente ya está en vistos, lo agrego a recurrentes; si no, lo agrego a vistos. Como un Set no guarda repetidos, aunque un cliente compre 5 veces queda una sola vez en recurrentes.
+- **comprasPorCliente:** recorre las ventas una vez con un Map donde la llave es el cliente y el valor, su número de compras. Además de los recurrentes, este Map sirve para otras preguntas, como quién compró más.
+- **clientesRecurrentesMap:** recorre el Map de comprasPorCliente y se queda con los clientes que tienen más de 1 compra.
+
+### 6. Probar
+
+`src/recurrentes.js` compara las tres versiones ordenando los resultados, porque el orden puede cambiar entre versiones.
+
+- Datos del Día 1: las tres devuelven C01, C02 y C03. OK.
+- 5.000 ventas generadas: las tres devuelven los mismos 1.338 clientes recurrentes. OK.
+
+Tiempos medidos en mi computador:
+
+- 1.000 ventas: original 8,1 ms · Set 0,2 ms · Map 0,28 ms
+- 10.000 ventas: original 558,42 ms · Set 1,01 ms · Map 1,26 ms
+- 100.000 ventas: original no se ejecuta (estimada en más de un minuto) · Set 16,54 ms · Map 13,85 ms
+
+Con console.time, el Set dio 0,118 ms, 1,421 ms y 21,906 ms.
+
+Al pasar de 1.000 a 10.000 ventas, la original creció unas 69 veces y va camino de las 100 que se esperan de O(n²). Las nuevas crecen más o menos 10 veces por cada 10 veces más datos (de 1,01 a 16,54 ms y de 1,26 a 13,85 ms), que es crecimiento lineal. El primer salto (de 0,2 a 1,01 ms) se ve más irregular porque con tiempos tan pequeños pesa más el calentamiento de Node que el trabajo real.
+
+Con 100.000 ventas, las dos versiones nuevas tardan menos de 20 ms, muy por debajo del segundo que pide el marketplace. Con 10.000 ventas, la versión con Set es unas 550 veces más rápida que la original.
+
+### Intercambio entre tiempo y memoria
+
+La optimización no es gratis: cambiamos tiempo por memoria. La versión original solo guardaba la lista de recurrentes. Las nuevas guardan además un registro de todos los clientes que han visto: el Set vistos o el Map de compras. Si cada venta fuera de un cliente distinto, ese registro tendría n elementos, así que la memoria adicional es O(n). En nuestros datos hay unos n/3 clientes distintos, que sigue siendo proporcional a n.
+
+Vale la pena: pasar de casi dos horas a unos milisegundos cuesta guardar una lista de códigos de cliente, que es poca memoria. Es el intercambio típico de estas estrategias: gastar algo de memoria para no repetir trabajo.
