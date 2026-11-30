@@ -11,15 +11,15 @@ function totalVendido(ventas) {
 }
 
 function unidadesVendidas(ventas) {
-  let total = 0;
+  let unidades = 0;
   for (const venta of ventas) {
-    total += venta.cantidad;
+    unidades += venta.cantidad;
   }
-  return total;
+  return unidades;
 }
 
 function ventaMayor(ventas) {
-  if (ventas.length === 0) return null; 
+  if (ventas.length === 0) return null;
   let mayor = ventas[0];
   for (const venta of ventas) {
     if (valorVenta(venta) > valorVenta(mayor)) {
@@ -53,4 +53,11 @@ function ventasPorCiudad(ventas, ciudad) {
   return total;
 }
 
-module.exports = { unidadesVendidas, totalVendido, ventaMayor, ticketPromedio, valorVenta, ventasPorCiudad };
+module.exports = {
+  valorVenta,
+  totalVendido,
+  unidadesVendidas,
+  ventaMayor,
+  ticketPromedio,
+  ventasPorCiudad,
+};

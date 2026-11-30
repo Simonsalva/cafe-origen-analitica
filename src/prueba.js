@@ -1,9 +1,26 @@
 const ventas = require("./datos");
-const { totalVendido, unidadesVendidas, ventaMayor, ticketPromedio, ventasPorCiudad } = require("./analitica");
+const {
+  totalVendido,
+  unidadesVendidas,
+  ventaMayor,
+  ticketPromedio,
+  ventasPorCiudad,
+} = require("./analitica");
 
-console.log(totalVendido(ventas));
-console.log(unidadesVendidas(ventas));
-console.log(ventaMayor(ventas));
-console.log(ticketPromedio(ventas));
-console.log(ventasPorCiudad(ventas, "Medellín"));
-console.log(ventasPorCiudad(ventas, "  medellín "));
+const vacio = [];
+const uno = [ventas[0]];
+
+function probar(nombre, datos) {
+  console.log(`--- ${nombre} ---`);
+  console.log("totalVendido:", totalVendido(datos));
+  console.log("unidadesVendidas:", unidadesVendidas(datos));
+  console.log("ventaMayor:", ventaMayor(datos));
+  console.log("ticketPromedio:", ticketPromedio(datos));
+  console.log("ventasPorCiudad Medellín:", ventasPorCiudad(datos, "Medellín"));
+  console.log("ventasPorCiudad '  medellín ':", ventasPorCiudad(datos, "  medellín "));
+  console.log();
+}
+
+probar("Arreglo completo", ventas);
+probar("Un solo elemento", uno);
+probar("Arreglo vacío", vacio);

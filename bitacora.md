@@ -30,7 +30,7 @@ Algo que noté: el valor de cada venta no viene en los datos. Lo tengo que calcu
 Mirando con calma encontré cuatro cosas raras en los datos. Esto fue lo que decidí con cada una:
 
 **1. Una ciudad escrita en minúscula.**
-En el id 5 dice "medellín" en vez de "Medellín". Si comparo tal cual, el programa la contaría como otra ciudad. Antes de comparar o agrupar voy a normalizar con `trim()` y `toLowerCase()`, para que cuente como Medellín.
+En el id 5 dice "medellín " (en minúscula y con un espacio al final) en vez de "Medellín". Si comparo tal cual, el programa la contaría como otra ciudad. Antes de comparar o agrupar voy a normalizar con `trim()` y `toLowerCase()`, para que cuente como Medellín.
 
 **2. Una venta con cantidad 0.**
 El id 8 (Origen Huila 500 g en Cali) tiene cantidad 0. No la borro de los datos, pero tampoco la cuento como venta válida: su valor es 0 y no entra en el ticket promedio.
@@ -95,3 +95,74 @@ Acumulador con condición.
 - Devuelvo el total.
 
 Así "Medellín", "medellín" y "Medellín " terminan siendo la misma ciudad. Tengo que normalizar los dos lados: si solo normalizo uno, la comparación sigue fallando.
+
+Todas las funciones de este reto usan for...of y condicionales. No usé map, filter ni reduce.
+
+### Pruebas con tres entradas
+
+Probé cada función con el arreglo completo, con un arreglo de un solo elemento (la venta del id 1) y con un arreglo vacío. Las pruebas están en `src/prueba.js`.
+
+Arreglo completo:
+- totalVendido: 985000
+- unidadesVendidas: 21
+- ventaMayor: el registro del id 10 (4 × 42000 = 168000)
+- ticketPromedio: 89545.45 (985000 entre 11 ventas válidas)
+- ventasPorCiudad "Medellín": 356000, y con "  medellín " da lo mismo
+
+Un solo elemento (id 1):
+- totalVendido: 84000
+- unidadesVendidas: 2
+- ventaMayor: el mismo registro del id 1
+- ticketPromedio: 84000
+- ventasPorCiudad "Medellín": 84000
+
+Arreglo vacío:
+- totalVendido: 0
+- unidadesVendidas: 0
+- ventaMayor: null
+- ticketPromedio: 0
+- ventasPorCiudad "Medellín": 0
+
+Ninguna falla ni devuelve NaN o undefined.
+
+### Qué decidí para el arreglo vacío
+
+- **totalVendido y unidadesVendidas** devuelven 0. Si no hay ventas, no se vendió nada; el acumulador arranca en 0 y el ciclo no da vueltas.
+- **ventaMayor** devuelve null. No puede devolver un registro porque no existe ninguno. Lo reviso al principio de la función, antes de tocar `ventas[0]`, que con el arreglo vacío sería undefined.
+- **ticketPromedio** devuelve 0. Sin esa revisión haría 0 ÷ 0 y daría NaN. Elegí 0 porque se lee como "no hubo ventas" y no rompe el reporte.
+- **ventasPorCiudad** devuelve 0, igual que totalVendido.
+
+### Traza 1: totalVendido con la muestra completa
+
+Seguí el ciclo a mano, venta por venta:
+
+- Inicio: total = 0
+- id 1: 2 × 42000 = 84000 → total = 84000
+- id 2: 1 × 26000 = 26000 → total = 110000
+- id 3: 1 × 95000 = 95000 → total = 205000
+- id 4: 1 × 42000 = 42000 → total = 247000
+- id 5: 3 × 45000 = 135000 → total = 382000
+- id 6: 2 × 26000 = 52000 → total = 434000
+- id 7: 1 × 120000 = 120000 → total = 554000
+- id 8: 0 × 42000 = 0 → total = 554000
+- id 9: 2 × 45000 = 90000 → total = 644000
+- id 10: 4 × 42000 = 168000 → total = 812000
+- id 11: 1 × 95000 = 95000 → total = 907000
+- id 12: 3 × 26000 = 78000 → total = 985000
+
+Resultado a mano: 985000. El programa da 985000. Coinciden.
+
+### Traza 2: ventasPorCiudad(ventas, "Medellín")
+
+La ciudad buscada queda como "medellín" después de trim() y toLowerCase().
+
+- Inicio: total = 0
+- id 1: "Medellín" → "medellín", coincide. Suma 84000 → total = 84000
+- id 2, 3: Bogotá y Cali, no coinciden
+- id 4: "Medellín" → coincide. Suma 42000 → total = 126000
+- id 5: "medellín " → trim() quita el espacio → "medellín", coincide. Suma 135000 → total = 261000
+- id 6 a 10: Bogotá, Bogotá, Cali, Cali y Pereira, no coinciden
+- id 11: "Medellín" → coincide. Suma 95000 → total = 356000
+- id 12: Bogotá, no coincide
+
+Resultado a mano: 356000. El programa da 356000. Coinciden, y confirma que la venta escrita como "medellín " sí entra.
