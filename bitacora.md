@@ -539,3 +539,72 @@ Con los datos del Día 1 devuelve **C04**: C01, C02 y C03 aparecen antes pero co
 - **comboRegalo: O(p)** en tiempo, porque recorre el catálogo una sola vez y cada consulta al Map es O(1). Memoria O(p) por el Map de precios vistos. La fuerza bruta era O(p²).
 - **productoEstrellaPorCiudad: O(n)**. Un recorrido de las ventas, y después un recorrido de los conteos, que tienen como mucho c × p entradas (ciudades por productos), mucho menos que n. Memoria O(c × p).
 - **primerClienteUnico: O(n)**. Dos recorridos son 2n, y la constante se elimina. Memoria O(k), con k clientes distintos.
+
+## MiniReto 11 · La mejor racha y el presupuesto exacto
+
+### Mejor semana: fuerza bruta
+
+mejorSemanaBruta(dias, k) arranca en cada día posible y suma los k días siguientes desde cero. Hay n − k + 1 bloques y cada uno suma k números, así que hace unas (n − k + 1) × k sumas: O(n × k). Cuando k es pequeño no se nota, pero si k crece (un mes en vez de una semana) el trabajo crece con él.
+
+### Mejor semana: ventana deslizante
+
+mejorSemana(dias, k) suma solo la primera ventana (los primeros k días). Después la "desliza" un día a la vez: suma el día que entra y resta el que sale. Cada movimiento cuesta dos operaciones, sin importar cuánto valga k. Devuelve el total máximo y el índice del día en que empieza esa semana.
+
+Las tres primeras posiciones con los datos de septiembre (k = 7, en miles de pesos):
+
+```
+Días:     1    2    3    4    5    6    7    8    9   10
+        320  410  280  390  510  620  700  300  290  450
+
+Pos 1:  [320  410  280  390  510  620  700]                  = 3.230
+Pos 2:       [410  280  390  510  620  700  300]             = 3.230 − 320 + 300 = 3.210
+Pos 3:            [280  390  510  620  700  300  290]        = 3.210 − 410 + 290 = 3.090
+```
+
+En la posición 2 sale el 320 (día 1) y entra el 300 (día 8); en la 3 sale el 410 (día 2) y entra el 290 (día 9). No vuelvo a sumar los 5 días del medio.
+
+**La mejor semana de septiembre** empieza en el índice 23, o sea el **24 de septiembre**, y va hasta el 30: 440 + 500 + 590 + 650 + 720 + 400 + 370 = **3.670 mil pesos** ($ 3.670.000). Es la semana que la gerente debería mirar para repetir en diciembre.
+
+**Caso borde:** si k es mayor que el número de días (por ejemplo 40 con 30 días), no hay ninguna semana completa y las dos funciones devuelven null.
+
+**Comparación:**
+- Septiembre: las dos versiones devuelven { total: 3670, inicio: 23 }. OK.
+- 100.000 días generados al azar, con k = 7: las dos coinciden. Bruta 2,00 ms, ventana 0,84 ms.
+- 100.000 días con k = 30: coinciden. Bruta 4,28 ms, ventana 0,30 ms.
+
+Al pasar de k = 7 a k = 30, la fuerza bruta se demoró más del doble, porque cada bloque suma más días. La ventana tardó lo mismo o menos, porque no depende de k: siempre hace un movimiento por día.
+
+### Par más cercano al presupuesto: dos punteros
+
+parMasCercano(precios, presupuesto) primero copia y ordena los precios de menor a mayor (sort numérico, sin tocar el catálogo original). Después pone un puntero a la izquierda (el más barato) y otro a la derecha (el más caro):
+
+- Si la suma se pasa del presupuesto, muevo el de la derecha hacia el centro. Ese producto caro no cabe ni siquiera con el más barato que queda, así que no sirve con ninguno y lo descarto.
+- Si la suma cabe, la guardo si es la mejor hasta ahora y muevo el de la izquierda. Para ese producto barato ya encontré la pareja más cara que le cabe; si moviera la derecha, la suma solo bajaría. Para buscar algo más cercano al presupuesto necesito un producto barato un poco más caro.
+- Paro cuando los punteros se encuentran.
+
+Precios ordenados: Filtros 18.000 · Nariño 26.000 · Taza 35.000 · Huila 500 g 42.000 · Sierra 45.000 · Huila 1 kg 79.000 · Prensa 95.000 · Molino 120.000.
+
+**Traza para 100.000:**
+- Filtros (18.000) + Molino (120.000) = 138.000. Se pasa: muevo la derecha.
+- Filtros + Prensa (95.000) = 113.000. Se pasa: muevo la derecha.
+- Filtros + Huila 1 kg (79.000) = 97.000. Cabe; es la mejor hasta ahora. Muevo la izquierda.
+- Nariño (26.000) + Huila 1 kg = 105.000. Se pasa: muevo la derecha.
+- Nariño + Sierra (45.000) = 71.000. Cabe, pero no supera 97.000. Muevo la izquierda.
+- Taza (35.000) + Sierra = 80.000. Cabe, no supera. Muevo la izquierda.
+- Huila 500 g (42.000) + Sierra = 87.000. Cabe, no supera. Muevo la izquierda.
+- Los punteros se encuentran en Sierra: termino.
+
+Resultado: **Filtros de papel x100 + Origen Huila 1 kg = 97.000**, lo más cerca de 100.000 sin pasarse.
+
+**Pruebas:**
+- 100.000 → Filtros de papel x100 + Origen Huila 1 kg = 97.000
+- 140.000 → Origen Sierra 500 g + Prensa francesa = 140.000 (exacto)
+- 40.000 → null. Los dos productos más baratos (18.000 + 26.000 = 44.000) ya se pasan, así que no hay solución.
+
+Nunca supera el presupuesto, porque solo guardo una suma cuando cabe.
+
+### Complejidades
+
+- **mejorSemanaBruta: O(n × k).** Para cada uno de los n − k + 1 inicios suma k días.
+- **mejorSemana: O(n).** La primera ventana cuesta k sumas y cada uno de los n − k movimientos cuesta 2 operaciones: k + 2(n − k), que es menor que 2n, o sea O(n). Memoria O(1).
+- **parMasCercano: O(n log n).** Ordenar cuesta O(n log n) y los dos punteros recorren el arreglo una sola vez, O(n), porque en cada paso uno de los dos avanza y nunca retroceden. El total lo manda el ordenamiento: O(n log n + n) = O(n log n). Memoria O(n) por la copia ordenada. Si los precios ya vinieran ordenados, sería O(n).

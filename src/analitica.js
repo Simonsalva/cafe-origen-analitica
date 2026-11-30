@@ -243,6 +243,56 @@ function primerClienteUnico(ventas) {
   return null;
 }
 
+// Ventana deslizante
+
+function mejorSemanaBruta(dias, k) {
+  if (k <= 0 || k > dias.length) return null;
+  let mejor = { total: -Infinity, inicio: -1 };
+  for (let i = 0; i + k <= dias.length; i++) {
+    let suma = 0;
+    for (let j = i; j < i + k; j++) {
+      suma += dias[j];
+    }
+    if (suma > mejor.total) mejor = { total: suma, inicio: i };
+  }
+  return mejor;
+}
+
+function mejorSemana(dias, k) {
+  if (k <= 0 || k > dias.length) return null;
+  let ventana = 0;
+  for (let i = 0; i < k; i++) {
+    ventana += dias[i];
+  }
+  let mejor = { total: ventana, inicio: 0 };
+  for (let i = k; i < dias.length; i++) {
+    ventana += dias[i] - dias[i - k];
+    if (ventana > mejor.total) mejor = { total: ventana, inicio: i - k + 1 };
+  }
+  return mejor;
+}
+
+// Dos punteros
+
+function parMasCercano(precios, presupuesto) {
+  const ordenados = [...precios].sort((a, b) => a.precio - b.precio);
+  let izquierda = 0;
+  let derecha = ordenados.length - 1;
+  let mejor = null;
+  while (izquierda < derecha) {
+    const suma = ordenados[izquierda].precio + ordenados[derecha].precio;
+    if (suma > presupuesto) {
+      derecha--;
+    } else {
+      if (mejor === null || suma > mejor.total) {
+        mejor = { productos: [ordenados[izquierda], ordenados[derecha]], total: suma };
+      }
+      izquierda++;
+    }
+  }
+  return mejor;
+}
+
 module.exports = {
   valorVenta,
   totalVendido,
@@ -268,4 +318,7 @@ module.exports = {
   comboRegalo,
   productoEstrellaPorCiudad,
   primerClienteUnico,
+  mejorSemanaBruta,
+  mejorSemana,
+  parMasCercano,
 };
