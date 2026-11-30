@@ -1,36 +1,38 @@
-const catalogo = [
-    {producto: "Origen Huila 500g", precio: 42000},
-    {producto: "Origen Nariño 250g", precio: 26000}
-    {producto: "Origen Sierra 500g", precio: 45000},
-    {producto: "Prensa francesa", precio: 95000},
-    {producto: "Molino Manual 25g", precio: 120000},
+const PRODUCTOS = [
+  { producto: "Origen Huila 500 g", precio: 42000 },
+  { producto: "Origen Nariño 250 g", precio: 26000 },
+  { producto: "Origen Sierra 500 g", precio: 45000 },
+  { producto: "Prensa francesa", precio: 95000 },
+  { producto: "Molino manual", precio: 120000 },
 ];
 
-const ciudades = ["Medellín", "Bogotá", "Cali", "Pereira"];
+const CIUDADES = ["Medellín", "Bogotá", "Cali", "Pereira", "Barranquilla"];
 
-function azarEnter(min, max) {
-    return Math.floor(Math.random() * (max - min + 1)) + min;
+function azar(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function elegir(lista) {
+  return lista[azar(0, lista.length - 1)];
 }
 
 function generarVentas(n) {
-    const ventas = [];
-    const maxCliente=Math.max(1, Math.floor(n/3));
-    for (i=1; i<=n; i++) {
-        const item = catalogo[azarEnter(0, catalogo.length - 1)];
-        const ciudad = ciudades[azarEnter(0, ciudades.length - 1)];
-        const cantidad = azarEnter(1, 5);
-        const cliente = azarEnter(1, maxCliente);
-        const dia=String(azarEnter(1, 30)).padStart(2, "0");
-        const mes=String(azarEnter(1, 12)).padStart(2, "0");
+  const totalClientes = Math.max(1, Math.floor(n / 3));
+  const ventas = [];
+  for (let i = 1; i <= n; i++) {
+    const { producto, precio } = elegir(PRODUCTOS);
+    const dia = String(azar(1, 30)).padStart(2, "0");
+    ventas.push({
+      id: i,
+      fecha: `2026-09-${dia}`,
+      cliente: "C" + String(azar(1, totalClientes)).padStart(2, "0"),
+      producto,
+      ciudad: elegir(CIUDADES),
+      cantidad: azar(1, 5),
+      precio,
+    });
+  }
+  return ventas;
+}
 
-
-        ventas.push({
-            id:1,
-            fecha: `2023-${mes}-${dia}`,
-            cliente: `C${String(numClientes).padStart(2, "0")}`,
-            producto: item.producto,
-            ciudad: ciudad,
-            cantidad: azarEnter(1, 5),
-            precio: item.precio
-        });
-    }
+module.exports = { generarVentas };

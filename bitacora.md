@@ -263,3 +263,41 @@ La gerente reportó dos errores en la versión que le pasó un compañero. Los r
 - Corrección: ticketPromedio cuenta solo las ventas válidas (cantidad mayor que 0) y, si no hay ninguna, devuelve 0 antes de dividir. Además divide entre las ventas válidas y no entre todas, así la venta con cantidad 0 (id 8) no baja el promedio.
 
 Mi versión ya no presenta ninguno de los dos errores, y depurar.js lo demuestra con las mismas entradas que los producían.
+
+# Día 2 · Análisis de algoritmos
+
+## MiniReto 5 · ¿Cuánto cuesta cada reporte?
+
+### Generador de datos
+
+`src/generador.js` tiene `generarVentas(n)`, que arma un arreglo de n ventas con la misma estructura del Día 1 (id, fecha, cliente, producto, ciudad, cantidad, precio). Usa listas fijas de productos con su precio y de ciudades, y elige al azar el producto, la ciudad, el día de septiembre, la cantidad (entre 1 y 5) y el cliente (entre 1 y n/3 clientes distintos, para que haya clientes que repiten). Comprobé que si le pido 10 ventas devuelve exactamente 10.
+
+### Funciones instrumentadas
+
+En `src/instrumentadas.js` hice copias de totalVendido, ventaMayor y totalPorCiudad que reciben un objeto contador y le suman 1 cada vez que visitan una venta o hacen una comparación. El contador es un objeto ({ ops: 0 }) y no un número porque los objetos se pasan por referencia: la función modifica el mismo objeto que tengo afuera y puedo leer el resultado después.
+
+También agregué primeraVenta, que solo devuelve ventas[0], como ejemplo de algo que no depende del tamaño.
+
+### Mi predicción antes de medir
+
+Si n se multiplica por 10:
+- totalVendido: visita cada venta una vez, así que las operaciones también se multiplican por 10.
+- ventaMayor: por cada venta hace una visita y una comparación, o sea 2 operaciones por venta. Serían 2n, pero igual crece 10 veces.
+- totalPorCiudad: visita cada venta una vez y la mete en su grupo. Se multiplica por 10.
+- primeraVenta: no recorre nada. Debería quedarse en 1 sin importar n.
+
+### Resultados de medir.js
+
+- n = 100: totalVendido 100, ventaMayor 200, totalPorCiudad 100, primeraVenta 1
+- n = 1.000: totalVendido 1.000, ventaMayor 2.000, totalPorCiudad 1.000, primeraVenta 1
+- n = 10.000: totalVendido 10.000, ventaMayor 20.000, totalPorCiudad 10.000, primeraVenta 1
+- n = 100.000: totalVendido 100.000, ventaMayor 200.000, totalPorCiudad 100.000, primeraVenta 1
+
+Coincidió con lo que predije. Cada vez que n crece 10 veces, las tres funciones que recorren crecen exactamente 10 veces, y primeraVenta no se mueve.
+
+### Clasificación
+
+- **primeraVenta: O(1).** Hace una sola operación, haya 100 o 100.000 ventas.
+- **totalVendido: O(n).** Un solo ciclo que pasa una vez por cada venta. En la tabla las operaciones son iguales a n.
+- **ventaMayor: O(n).** También es un solo ciclo. Hace 2 operaciones por venta (2n), pero las constantes no cuentan: lo importante es que crece en proporción a n.
+- **totalPorCiudad: O(n).** Un ciclo, y meter cada venta en su grupo del diccionario es instantáneo, no depende de cuántas ventas haya.
