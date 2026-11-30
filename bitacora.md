@@ -301,3 +301,62 @@ Coincidió con lo que predije. Cada vez que n crece 10 veces, las tres funciones
 - **totalVendido: O(n).** Un solo ciclo que pasa una vez por cada venta. En la tabla las operaciones son iguales a n.
 - **ventaMayor: O(n).** También es un solo ciclo. Hace 2 operaciones por venta (2n), pero las constantes no cuentan: lo importante es que crece en proporción a n.
 - **totalPorCiudad: O(n).** Un ciclo, y meter cada venta en su grupo del diccionario es instantáneo, no depende de cuántas ventas haya.
+
+## MiniReto 6 · El reporte que se volvió lento
+
+### La función es correcta
+
+Agregué clientesRecurrentes al motor tal como la escribió mi compañero. Con los 12 datos del Día 1 devuelve [ 'C01', 'C02', 'C03' ], que son justo los clientes que compraron más de una vez. El problema no es el resultado, es cuánto tarda.
+
+### Traza con 5 ventas
+
+Usé las primeras 5 ventas del Día 1. Sus clientes son: C01, C02, C03, C01, C04.
+
+- i = 0 (C01): compara con C02, C03, C01 y C04. Coincide con el C01 de la posición 3 y lo agrega. 4 comparaciones.
+- i = 1 (C02): compara con C03, C01 y C04. Ninguna coincide. 3 comparaciones.
+- i = 2 (C03): compara con C01 y C04. 2 comparaciones.
+- i = 3 (C01): compara con C04. 1 comparación.
+- i = 4 (C04): ya no hay nadie después. 0 comparaciones.
+
+Total: 4 + 3 + 2 + 1 = 10 comparaciones. Resultado: [ 'C01' ].
+
+Generalizando: la primera venta se compara con n − 1, la segunda con n − 2, y así hasta 0. Eso suma n × (n − 1) / 2. Con 5 ventas da 5 × 4 / 2 = 10, igual que la traza.
+
+### Tiempos medidos
+
+Medí con console.time y console.timeEnd en mi computador (`node src/tiempos.js`):
+
+- n = 1.000 → 499.500 comparaciones → 7,4 ms
+- n = 2.000 → 1.999.000 comparaciones → 22,9 ms (3,09 veces el anterior)
+- n = 4.000 → 7.998.000 comparaciones → 94,4 ms (4,13 veces)
+- n = 8.000 → 31.996.000 comparaciones → 413,3 ms (4,38 veces)
+- n = 16.000 → 127.992.000 comparaciones → 1.614,6 ms (3,91 veces)
+
+### Qué pasa cuando n se duplica
+
+Cada vez que duplico las ventas, el tiempo se multiplica más o menos por 4. La primera medición (3,09) sale más baja porque con tiempos tan cortos, de pocos milisegundos, pesa más el arranque de Node; desde 4.000 en adelante se estabiliza alrededor de 4.
+
+Eso es lo que se espera de O(n²): si n se duplica, n² se multiplica por 2 × 2 = 4. Las comparaciones de la tabla lo confirman: de 8.000 a 16.000 pasan de 32 millones a 128 millones, exactamente 4 veces más.
+
+### Estimación para volúmenes que todavía no existen
+
+Tomé mi medición más grande (16.000 ventas: 1.614,6 ms para 127.992.000 comparaciones) y saqué cuánto tarda cada comparación: 1.614,6 ÷ 127.992.000 ≈ 0,0000126 ms. Con eso:
+
+- 100.000 ventas → 4.999.950.000 comparaciones → unos 63 segundos (1,1 minutos).
+- 1.000.000 de ventas → 499.999.500.000 comparaciones → unos 6.307 segundos, o sea más de 1 hora y 45 minutos.
+
+La de 100.000 da menos de dos minutos, así que se podría correr. La de 1.000.000 no la ejecuté.
+
+Otra forma de verlo: de 100.000 a 1.000.000 las ventas crecen 10 veces, pero el tiempo crece 100 veces (10²).
+
+### El costo oculto: includes
+
+Dentro del ciclo doble está `recurrentes.includes(ventas[i].cliente)`. includes no es gratis: recorre el arreglo recurrentes desde el principio hasta encontrar el cliente, así que es O(r), donde r es cuántos clientes recurrentes llevamos.
+
+Por suerte, en JavaScript el && se detiene si la primera parte es falsa, así que includes solo se ejecuta cuando los dos clientes coinciden. Pero cuando hay muchos clientes que repiten, coinciden muchas veces y recurrentes crece. En el peor caso cada una de esas búsquedas recorre una lista larga, y si uno lo cuenta sin cuidado se ve como un ciclo dentro de un ciclo dentro de un ciclo (O(n³)). Contando con más cuidado, ese trabajo extra sigue siendo del orden de n², pero hace que la función sea todavía más lenta. Por eso en mis mediciones hay saltos de más de 4 veces.
+
+La lección: un método como includes, indexOf o find dentro de un ciclo esconde otro ciclo.
+
+### Conclusión para la gerente
+
+El reporte de clientes recurrentes revisa las ventas comparando cada una contra todas las demás, una por una. Con pocas ventas no se nota, pero cada vez que el historial se duplica, el reporte tarda cuatro veces más. Con las ventas de un año en el marketplace (alrededor de un millón), tardaría más de hora y media, y por eso "se queda pensando". El reporte no está dañado: da el resultado correcto, pero está hecho de una forma que no aguanta el crecimiento. Se puede rehacer para que, en vez de comparar todo contra todo, lleve una lista de los clientes que ya vio. Así tardaría segundos incluso con un millón de ventas. Ese es el siguiente paso.
