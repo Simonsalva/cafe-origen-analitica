@@ -110,6 +110,12 @@ function topProductosPorValor(ventas, k) {
   return [...lista].sort((a, b) => b.valor - a.valor).slice(0, k);
 }
 
+// Ventas de un día
+
+function ventasDelDia(ventas, fecha) {
+  return ventas.filter((venta) => venta.fecha === fecha.trim());
+}
+
 module.exports = {
   valorVenta,
   totalVendido,
@@ -124,4 +130,5 @@ module.exports = {
   unidadesPorProducto,
   rankingPorUnidades,
   topProductosPorValor,
+  ventasDelDia,
 };

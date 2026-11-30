@@ -231,3 +231,35 @@ Con k = 3 da: Origen Huila 500 g (294000), Origen Sierra 500 g (225000) y Prensa
 ### No modificar el arreglo original
 
 sort cambia el arreglo sobre el que se llama. Por eso nunca lo uso sobre `ventas`: ordeno una copia hecha con el operador de propagación (`[...lista]`). verificar.js guarda el orden de los ids antes y después de llamar a todas las funciones, y confirma que `ventas` sigue en el orden original (1, 2, 3… 12).
+
+## MiniReto 4 · Analítica v0.1
+
+### El reporte
+
+`src/reporte.js` junta todas las funciones en un informe con cuatro secciones: resumen general, ventas por ciudad, unidades por producto y top 3 de productos por valor. Los valores en pesos salen con `toLocaleString("es-CO")`, que pone los puntos de miles ($ 985.000). Para que se lea como un informe, alineé las etiquetas a la izquierda con padEnd y los valores a la derecha con padStart.
+
+Agregué `ventasDelDia(ventas, fecha)`, que filtra las ventas de una fecha. El reporte muestra un día con ventas (2026-09-03: 2 ventas, $ 187.000) y uno sin ventas (2026-09-10). En el día vacío sale "No hubo ventas este día." y los valores en 0, sin errores.
+
+Revisé el reporte completo: no aparece NaN, undefined ni ciudades repetidas.
+
+### Registro de depuración
+
+La gerente reportó dos errores en la versión que le pasó un compañero. Los reproduje en `src/depurar.js`, comparando una versión como la del compañero con la mía.
+
+**Error 1: Bogotá aparece dos veces**
+- Síntoma: en las ventas por ciudad sale "Bogotá" dos veces, cada una con una parte del total.
+- Entrada que lo produce: dos ventas de Bogotá, una escrita "Bogotá" y otra "Bogotá " (con un espacio al final).
+- Hipótesis: el compañero agrupa usando el nombre de la ciudad tal cual viene, y para JavaScript "Bogotá" y "Bogotá " son textos distintos.
+- Prueba realizada: corrí una agrupación sin normalizar con esas dos ventas. Salieron dos llaves: "Bogotá" y "Bogotá ". Con mi totalPorCiudad sale una sola: "Bogotá".
+- Causa: no se normalizaba el nombre antes de usarlo como llave del diccionario.
+- Corrección: totalPorCiudad limpia cada ciudad con trim() y toLowerCase() y luego pone la primera letra en mayúscula. Así "Bogotá", "Bogotá " y "bogotá" caen en el mismo grupo. Lo mismo pasa con "medellín " del id 5.
+
+**Error 2: el ticket promedio da NaN en un día sin ventas**
+- Síntoma: al pedir el resumen de un día sin ventas, el ticket promedio sale NaN.
+- Entrada que lo produce: ventasDelDia(ventas, "2026-09-10"), que devuelve un arreglo vacío.
+- Hipótesis: el promedio se calcula dividiendo entre la cantidad de ventas sin revisar si es 0.
+- Prueba realizada: con una función como la del compañero (total ÷ length) el día vacío da 0 ÷ 0 = NaN. Con mi ticketPromedio da 0.
+- Causa: división entre 0 cuando no hay ventas.
+- Corrección: ticketPromedio cuenta solo las ventas válidas (cantidad mayor que 0) y, si no hay ninguna, devuelve 0 antes de dividir. Además divide entre las ventas válidas y no entre todas, así la venta con cantidad 0 (id 8) no baja el promedio.
+
+Mi versión ya no presenta ninguno de los dos errores, y depurar.js lo demuestra con las mismas entradas que los producían.
