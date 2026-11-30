@@ -411,3 +411,15 @@ Los dos casos a los que hay que prestar atención:
 ### Qué versión dejo en el motor
 
 Dejo **totalCiudadUnaPasada**. La cadena se lee muy bien, porque cada paso dice lo que hace. Pero el motor va a correr en el servidor del marketplace, que tiene memoria limitada, y con un millón de ventas la cadena crearía tres arreglos de hasta un millón de elementos solo para devolver un número. La versión de una pasada da el mismo resultado, en el mismo orden de tiempo, sin gastar memoria extra, y sigue siendo fácil de leer porque es el mismo patrón acumulador del Día 1. La cadena la dejo en el código solo como comparación.
+
+## MiniReto 8 · Analítica v0.2
+
+Junté todo el análisis del día en `RENDIMIENTO.md`: la tabla con las 16 funciones del motor (tiempo, espacio, justificación y tiempo medido con 10.000 ventas), la proyección para un millón de ventas, el orden de riesgos y el plan de optimización para clientesRecurrentes.
+
+Para las mediciones hice `src/rendimiento.js`, que genera 10.000 ventas y mide cada función. Las funciones lineales se demoran tan poco que una sola medición sale muy variable, así que las corrí 200 veces y saqué el promedio. clientesRecurrentes la corrí una vez porque tarda más de medio segundo.
+
+Lo que más me llamó la atención: con 10.000 ventas, clientesRecurrentes tardó 647 ms y la función lineal más lenta, totalPorCiudad, 1,66 ms. Ya es casi 400 veces más lenta, y la diferencia crece con los datos. Con un millón de ventas, todas las lineales siguen por debajo de un quinto de segundo y clientesRecurrentes pasa de hora y media.
+
+### Revisión de un compañero
+
+(Pendiente: aquí va la observación de un compañero del clan sobre RENDIMIENTO.md y mi respuesta.)
