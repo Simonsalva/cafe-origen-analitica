@@ -183,6 +183,66 @@ function clientesRecurrentesMap(ventas) {
   return recurrentes;
 }
 
+// Combos de regalo (complementos)
+
+function comboRegaloBruta(catalogo, valor) {
+  for (let i = 0; i < catalogo.length; i++) {
+    for (let j = i + 1; j < catalogo.length; j++) {
+      if (catalogo[i].precio + catalogo[j].precio === valor) {
+        return [catalogo[i], catalogo[j]];
+      }
+    }
+  }
+  return null;
+}
+
+function comboRegalo(catalogo, valor) {
+  const vistos = new Map();
+  for (const item of catalogo) {
+    const complemento = valor - item.precio;
+    if (vistos.has(complemento)) {
+      return [vistos.get(complemento), item];
+    }
+    vistos.set(item.precio, item);
+  }
+  return null;
+}
+
+// Frecuencias
+
+function productoEstrellaPorCiudad(ventas) {
+  const conteo = new Map();
+  for (const venta of ventas) {
+    if (venta.cantidad <= 0) continue;
+    const ciudad = nombreCiudad(venta.ciudad);
+    if (!conteo.has(ciudad)) conteo.set(ciudad, new Map());
+    const productos = conteo.get(ciudad);
+    productos.set(venta.producto, (productos.get(venta.producto) || 0) + 1);
+  }
+
+  const estrellas = {};
+  for (const [ciudad, productos] of conteo) {
+    let mejor = null;
+    let maximo = 0;
+    for (const [producto, veces] of productos) {
+      if (veces > maximo) {
+        mejor = producto;
+        maximo = veces;
+      }
+    }
+    estrellas[ciudad] = { producto: mejor, veces: maximo };
+  }
+  return estrellas;
+}
+
+function primerClienteUnico(ventas) {
+  const compras = comprasPorCliente(ventas);
+  for (const venta of ventas) {
+    if (compras.get(venta.cliente) === 1) return venta.cliente;
+  }
+  return null;
+}
+
 module.exports = {
   valorVenta,
   totalVendido,
@@ -204,4 +264,8 @@ module.exports = {
   clientesRecurrentesSet,
   comprasPorCliente,
   clientesRecurrentesMap,
+  comboRegaloBruta,
+  comboRegalo,
+  productoEstrellaPorCiudad,
+  primerClienteUnico,
 };

@@ -479,3 +479,63 @@ Con 100.000 ventas, las dos versiones nuevas tardan menos de 20 ms, muy por deba
 La optimización no es gratis: cambiamos tiempo por memoria. La versión original solo guardaba la lista de recurrentes. Las nuevas guardan además un registro de todos los clientes que han visto: el Set vistos o el Map de compras. Si cada venta fuera de un cliente distinto, ese registro tendría n elementos, así que la memoria adicional es O(n). En nuestros datos hay unos n/3 clientes distintos, que sigue siendo proporcional a n.
 
 Vale la pena: pasar de casi dos horas a unos milisegundos cuesta guardar una lista de códigos de cliente, que es poca memoria. Es el intercambio típico de estas estrategias: gastar algo de memoria para no repetir trabajo.
+
+## MiniReto 10 · Combos de regalo y frecuencias
+
+### Catálogo
+
+En `src/catalogo.js` quedó el catálogo de 8 productos como arreglo de objetos con producto y precio, en el mismo orden de la tabla del equipo comercial.
+
+### comboRegalo: el patrón del complemento
+
+**Fuerza bruta (comboRegaloBruta).** Prueba todos los pares: cada producto con todos los que vienen después, y revisa si suman el valor de la tarjeta. Con p productos son p × (p − 1) / 2 pares, o sea O(p²). Con 8 productos son 28 pares, pero si el catálogo creciera a miles de productos se volvería lento.
+
+**Versión optimizada (comboRegalo).** En vez de probar todos los pares, para cada producto me pregunto: ¿qué precio le falta para llegar al valor? Ese es el complemento (valor − precio). Guardo en un Map los precios que ya vi (llave: precio, valor: el producto) y pregunto si el complemento ya está. Recorre el catálogo una sola vez, y preguntar al Map es O(1).
+
+Un detalle: guardo el producto en el Map después de preguntar por su complemento, no antes. Así un producto nunca se empareja consigo mismo, y la tarjeta siempre lleva dos productos distintos.
+
+**Traza para 87.000:**
+- Origen Nariño 250 g (26.000): le faltan 61.000. ¿Está 61.000 en el Map? No (está vacío). Guardo 26.000.
+- Origen Huila 500 g (42.000): le faltan 45.000. ¿Está? No. Guardo 42.000.
+- Origen Sierra 500 g (45.000): le faltan 42.000. ¿Está? Sí, es Origen Huila 500 g. Devuelvo Huila 500 g + Sierra 500 g y termino.
+
+Solo necesitó 3 de los 8 productos.
+
+**Pruebas:**
+- 87.000 → Origen Huila 500 g (42.000) + Origen Sierra 500 g (45.000)
+- 61.000 → Origen Nariño 250 g (26.000) + Taza de cerámica (35.000)
+- 50.000 → null, porque ningún par suma exactamente eso
+- Catálogo vacío → null
+
+La fuerza bruta y la optimizada dieron los mismos resultados en los tres valores.
+
+### productoEstrellaPorCiudad: conteo de frecuencias
+
+Recorro las ventas una vez con un Map por ciudad: la llave de afuera es la ciudad (normalizada, para que "medellín " cuente como Medellín) y adentro hay otro Map que cuenta cuántas veces aparece cada producto. Después, en cada ciudad, me quedo con el producto que más veces aparece.
+
+Decisiones:
+- **Ventas con cantidad 0:** no cuentan como aparición, porque no fueron ventas reales (es el mismo criterio del ticket promedio). Por eso la venta del id 8 no suma para Cali.
+- **Regla de desempate:** si dos productos aparecen las mismas veces, gana el que apareció primero en las ventas de esa ciudad. Funciona solo porque un Map recuerda el orden en que entraron las llaves y yo solo reemplazo al mejor cuando otro lo supera (mayor estricto), no cuando lo empata.
+
+Resultado con los datos del Día 1:
+- Medellín: Origen Huila 500 g (2 veces)
+- Bogotá: Origen Nariño 250 g (3 veces)
+- Cali: Prensa francesa (1 vez). Empata con Origen Sierra 500 g, pero la Prensa apareció primero (id 3, antes que el id 9).
+- Pereira: Origen Huila 500 g (1 vez)
+
+Con un arreglo vacío devuelve un objeto vacío.
+
+### primerClienteUnico: dos recorridos y un Map
+
+1. Primer recorrido: cuento las compras de cada cliente con comprasPorCliente (el Map del MiniReto 9).
+2. Segundo recorrido: vuelvo a pasar por las ventas en orden y devuelvo el primer cliente cuya cuenta sea 1.
+
+Necesito dos recorridos porque, mientras voy en el primero, todavía no sé si un cliente va a volver a aparecer más adelante.
+
+Con los datos del Día 1 devuelve **C04**: C01, C02 y C03 aparecen antes pero compraron más de una vez, y C04 (id 5) es el primero que compró solo una. Con un arreglo vacío devuelve null.
+
+### Complejidades
+
+- **comboRegalo: O(p)** en tiempo, porque recorre el catálogo una sola vez y cada consulta al Map es O(1). Memoria O(p) por el Map de precios vistos. La fuerza bruta era O(p²).
+- **productoEstrellaPorCiudad: O(n)**. Un recorrido de las ventas, y después un recorrido de los conteos, que tienen como mucho c × p entradas (ciudades por productos), mucho menos que n. Memoria O(c × p).
+- **primerClienteUnico: O(n)**. Dos recorridos son 2n, y la constante se elimina. Memoria O(k), con k clientes distintos.
